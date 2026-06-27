@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi Apporteur d'Affaires — Garou</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --noir: #0f0f0f;
+    --blanc: #f5f4f0;
+    --vert: #b8f542;
+    --gris: #2a2a2a;
+    --gris2: #3d3d3d;
+    --texte: #c8c8c0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--noir);
+    color: var(--blanc);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  header {
+    margin-bottom: 32px;
+  }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--vert);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--texte);
+  }
+
+  /* KPIs */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .kpi {
+    background: var(--gris);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .kpi-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--texte);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .kpi-value {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--vert);
+    line-height: 1;
+  }
+
+  .kpi-value.blanc { color: var(--blanc); }
+
+  /* Bouton ajouter */
+  .btn-add {
+    width: 100%;
+    background: var(--vert);
+    color: var(--noir);
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 20px;
+    letter-spacing: 0.04em;
+  }
+
+  /* Filtres */
+  .filtres {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .filtre {
+    background: var(--gris);
+    color: var(--texte);
+    border: none;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .filtre.actif {
+    background: var(--vert);
+    color: var(--noir);
+    font-weight: 500;
+  }
+
+  /* Cartes */
+  .liste { display: flex; flex-direction: column; gap: 12px; }
+
+  .carte {
+    background: var(--gris);
+    border-radius: 14px;
+    padding: 16px;
+    position: relative;
+    border-left: 3px solid transparent;
+  }
+
+  .carte[data-statut="En cours"] { border-left-color: #f5a623; }
+  .carte[data-statut="Signé"] { border-left-color: var(--vert); }
+  .carte[data-statut="Perdu"] { border-left-color: #ff4d4d; }
+  .carte[data-statut="À relancer"] { border-left-color: #a78bfa; }
+
+  .carte-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .carte-noms { flex: 1; }
+
+  .carte-prestataire {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--blanc);
+    margin-bottom: 2px;
+  }
+
+  .carte-client {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--texte);
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .badge-en-cours { background: #f5a62322; color: #f5a623; }
+  .badge-signe { background: #b8f54222; color: var(--vert); }
+  .badge-perdu { background: #ff4d4d22; color: #ff4d4d; }
+  .badge-a-relancer { background: #a78bfa22; color: #a78bfa; }
+
+  .carte-infos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .info-item { }
+  .info-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--texte);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 2px;
+  }
+  .info-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--blanc);
+  }
+  .info-val.vert { color: var(--vert); }
+
+  .carte-note {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--texte);
+    background: var(--gris2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .carte-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-sm {
+    flex: 1;
+    background: var(--gris2);
+    color: var(--texte);
+    border: none;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .btn-sm:hover { background: #4a4a4a; color: var(--blanc); }
+  .btn-sm.danger:hover { background: #ff4d4d22; color: #ff4d4d; }
+
+  /* Modal */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--gris);
+    border-radius: 20px 20px 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal h2 {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 20px;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--texte);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: var(--noir);
+    border: 1px solid var(--gris2);
+    border-radius: 8px;
+    color: var(--blanc);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 10px 12px;
+    outline: none;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--vert);
+  }
+
+  .field textarea { resize: vertical; min-height: 70px; }
+
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+
+  .btn-primary {
+    flex: 2;
+    background: var(--vert);
+    color: var(--noir);
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .btn-cancel {
+    flex: 1;
+    background: var(--gris2);
+    color: var(--texte);
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .vide {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--texte);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+
+  /* Outils rapides */
+  .section-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--texte);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 12px;
+    margin-top: 32px;
+  }
+
+  .outils {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .outil {
+    background: var(--gris);
+    border-radius: 12px;
+    padding: 14px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: border-color 0.15s;
+  }
+
+  .outil:hover { border-color: var(--vert); }
+
+  .outil-icon { font-size: 20px; margin-bottom: 6px; }
+  .outil-titre { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+  .outil-desc { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--texte); }
+
+  /* Calculatrice */
+  .calc-box {
+    background: var(--gris);
+    border-radius: 14px;
+    padding: 16px;
+    margin-top: 10px;
+    display: none;
+  }
+  .calc-box.open { display: block; }
+
+  .calc-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .calc-row input {
+    background: var(--noir);
+    border: 1px solid var(--gris2);
+    border-radius: 8px;
+    color: var(--blanc);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 8px 12px;
+    width: 120px;
+    outline: none;
+  }
+
+  .calc-row input:focus { border-color: var(--vert); }
+
+  .calc-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--texte);
+  }
+
+  .calc-result {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--vert);
+    margin-top: 8px;
+  }
+  .calc-result span {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--texte);
+    font-weight: 400;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* Checklist */
+  .checklist-box {
+    background: var(--gris);
+    border-radius: 14px;
+    padding: 16px;
+    margin-top: 10px;
+    display: none;
+  }
+  .checklist-box.open { display: block; }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--gris2);
+    cursor: pointer;
+  }
+  .check-item:last-child { border-bottom: none; }
+
+  .check-box {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--gris2);
+    border-radius: 5px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    transition: all 0.15s;
+  }
+
+  .check-item.done .check-box {
+    background: var(--vert);
+    border-color: var(--vert);
+    color: var(--noir);
+  }
+
+  .check-text {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .check-item.done .check-text {
+    text-decoration: line-through;
+    color: var(--texte);
+  }
+
+  .reset-check {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--texte);
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin-top: 12px;
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">Auto-entrepreneur · Châlons</div>
+  <h1>Mes affaires</h1>
+  <div class="subtitle">Tableau de suivi apporteur d'affaires</div>
+</header>
+
+<!-- KPIs -->
+<div class="kpis">
+  <div class="kpi">
+    <div class="kpi-label">Mises en relation</div>
+    <div class="kpi-value blanc" id="kpi-total">0</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Commissions gagnées</div>
+    <div class="kpi-value" id="kpi-gains">0 €</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Contrats signés</div>
+    <div class="kpi-value blanc" id="kpi-signes">0</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">En cours</div>
+    <div class="kpi-value blanc" id="kpi-encours">0</div>
+  </div>
+</div>
+
+<!-- Bouton ajouter -->
+<button class="btn-add" onclick="ouvrirModal()">+ Nouvelle mise en relation</button>
+
+<!-- Filtres -->
+<div class="filtres">
+  <button class="filtre actif" onclick="filtrer('Tous', this)">Tous</button>
+  <button class="filtre" onclick="filtrer('En cours', this)">En cours</button>
+  <button class="filtre" onclick="filtrer('À relancer', this)">À relancer</button>
+  <button class="filtre" onclick="filtrer('Signé', this)">Signés</button>
+  <button class="filtre" onclick="filtrer('Perdu', this)">Perdus</button>
+</div>
+
+<!-- Liste des affaires -->
+<div class="liste" id="liste"></div>
+
+<!-- Outils -->
+<div class="section-title">Outils rapides</div>
+<div class="outils">
+  <div class="outil" onclick="toggleCalc()">
+    <div class="outil-icon">🧮</div>
+    <div class="outil-titre">Calculer ma commission</div>
+    <div class="outil-desc">Montant × %</div>
+  </div>
+  <div class="outil" onclick="toggleChecklist()">
+    <div class="outil-icon">✅</div>
+    <div class="outil-titre">Checklist deal</div>
+    <div class="outil-desc">Étapes à chaque fois</div>
+  </div>
+</div>
+
+<!-- Calculatrice commission -->
+<div class="calc-box" id="calcBox">
+  <div class="calc-row">
+    <input type="number" id="calcMontant" placeholder="500" oninput="calculer()">
+    <span class="calc-label">€ de contrat</span>
+    <input type="number" id="calcPct" placeholder="10" oninput="calculer()">
+    <span class="calc-label">%</span>
+  </div>
+  <div class="calc-result" id="calcResult">
+    — €
+    <span>Tape les valeurs ci-dessus</span>
+  </div>
+</div>
+
+<!-- Checklist -->
+<div class="checklist-box" id="checklistBox">
+  <div id="checkItems"></div>
+  <button class="reset-check" onclick="resetChecklist()">Réinitialiser</button>
+</div>
+
+<!-- Modal ajout/édition -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitre">Nouvelle affaire</h2>
+
+    <div class="field">
+      <label>Prestataire (celui qui vend)</label>
+      <input type="text" id="fPrestataire" placeholder="Imprimerie Dupont">
+    </div>
+    <div class="field">
+      <label>Client mis en relation</label>
+      <input type="text" id="fClient" placeholder="Restaurant Le Central">
+    </div>
+    <div class="field">
+      <label>Montant estimé du contrat (€)</label>
+      <input type="number" id="fMontant" placeholder="500">
+    </div>
+    <div class="field">
+      <label>Ma commission (%)</label>
+      <input type="number" id="fCommission" placeholder="10">
+    </div>
+    <div class="field">
+      <label>Date de mise en relation</label>
+      <input type="date" id="fDate">
+    </div>
+    <div class="field">
+      <label>Statut</label>
+      <select id="fStatut">
+        <option>En cours</option>
+        <option>À relancer</option>
+        <option>Signé</option>
+        <option>Perdu</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Note / remarque</label>
+      <textarea id="fNote" placeholder="Ex : rappeler la semaine prochaine, patron intéressé mais hésitant…"></textarea>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="fermerModal()">Annuler</button>
+      <button class="btn-primary" onclick="sauvegarder()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let affaires = JSON.parse(localStorage.getItem('affaires') || '[]');
+  let filtreActif = 'Tous';
+  let editIndex = null;
+
+  const checklist = [
+    "Prestataire contacté et accord verbal obtenu",
+    "Commission et conditions fixées par écrit",
+    "Client identifié et intérêt confirmé",
+    "Mise en relation faite (email/SMS envoyé)",
+    "Trace écrite conservée (capture ou copie)",
+    "Relance prestataire si pas de nouvelles J+14",
+    "Contrat signé confirmé par prestataire",
+    "Facture de commission envoyée",
+    "Commission reçue et encaissée"
+  ];
+
+  let checkState = JSON.parse(localStorage.getItem('checkState') || '[]');
+  if (checkState.length !== checklist.length) {
+    checkState = new Array(checklist.length).fill(false);
+  }
+
+  function sauvegarderLocale() {
+    localStorage.setItem('affaires', JSON.stringify(affaires));
+  }
+
+  function majKpis() {
+    const total = affaires.length;
+    const signes = affaires.filter(a => a.statut === 'Signé').length;
+    const encours = affaires.filter(a => a.statut === 'En cours').length;
+    const gains = affaires
+      .filter(a => a.statut === 'Signé')
+      .reduce((s, a) => s + (parseFloat(a.montant) * parseFloat(a.commission) / 100 || 0), 0);
+
+    document.getElementById('kpi-total').textContent = total;
+    document.getElementById('kpi-signes').textContent = signes;
+    document.getElementById('kpi-encours').textContent = encours;
+    document.getElementById('kpi-gains').textContent = gains.toFixed(0) + ' €';
+  }
+
+  function badgeClass(statut) {
+    const map = {
+      'En cours': 'badge-en-cours',
+      'Signé': 'badge-signe',
+      'Perdu': 'badge-perdu',
+      'À relancer': 'badge-a-relancer'
+    };
+    return map[statut] || '';
+  }
+
+  function rendreListe() {
+    const liste = document.getElementById('liste');
+    const filtrees = filtreActif === 'Tous' ? affaires : affaires.filter(a => a.statut === filtreActif);
+
+    if (filtrees.length === 0) {
+      liste.innerHTML = `<div class="vide">Aucune affaire ici.<br>Ajoute ta première mise en relation ↑</div>`;
+      return;
+    }
+
+    liste.innerHTML = filtrees.map((a, i) => {
+      const idxReel = affaires.indexOf(a);
+      const comm = (parseFloat(a.montant) * parseFloat(a.commission) / 100) || 0;
+      return `
+        <div class="carte" data-statut="${a.statut}">
+          <div class="carte-header">
+            <div class="carte-noms">
+              <div class="carte-prestataire">${a.prestataire || '—'}</div>
+              <div class="carte-client">→ ${a.client || '—'}</div>
+            </div>
+            <span class="badge ${badgeClass(a.statut)}">${a.statut}</span>
+          </div>
+          <div class="carte-infos">
+            <div class="info-item">
+              <div class="info-label">Contrat estimé</div>
+              <div class="info-val">${a.montant ? a.montant + ' €' : '—'}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Ma commission</div>
+              <div class="info-val vert">${comm > 0 ? comm.toFixed(0) + ' €' : '—'} ${a.commission ? '(' + a.commission + '%)' : ''}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Date</div>
+              <div class="info-val">${a.date || '—'}</div>
+            </div>
+          </div>
+          ${a.note ? `<div class="carte-note">📝 ${a.note}</div>` : ''}
+          <div class="carte-actions">
+            <button class="btn-sm" onclick="editer(${idxReel})">✏️ Modifier</button>
+            <button class="btn-sm" onclick="changerStatut(${idxReel})">🔄 Statut</button>
+            <button class="btn-sm danger" onclick="supprimer(${idxReel})">🗑️ Supprimer</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function filtrer(statut, btn) {
+    filtreActif = statut;
+    document.querySelectorAll('.filtre').forEach(b => b.classList.remove('actif'));
+    btn.classList.add('actif');
+    rendreListe();
+  }
+
+  function ouvrirModal(idx = null) {
+    editIndex = idx;
+    const a = idx !== null ? affaires[idx] : null;
+    document.getElementById('modalTitre').textContent = idx !== null ? 'Modifier l\'affaire' : 'Nouvelle affaire';
+    document.getElementById('fPrestataire').value = a?.prestataire || '';
+    document.getElementById('fClient').value = a?.client || '';
+    document.getElementById('fMontant').value = a?.montant || '';
+    document.getElementById('fCommission').value = a?.commission || '';
+    document.getElementById('fDate').value = a?.date || new Date().toISOString().split('T')[0];
+    document.getElementById('fStatut').value = a?.statut || 'En cours';
+    document.getElementById('fNote').value = a?.note || '';
+    document.getElementById('overlay').classList.add('open');
+  }
+
+  function fermerModal() {
+    document.getElementById('overlay').classList.remove('open');
+    editIndex = null;
+  }
+
+  function sauvegarder() {
+    const obj = {
+      prestataire: document.getElementById('fPrestataire').value.trim(),
+      client: document.getElementById('fClient').value.trim(),
+      montant: document.getElementById('fMontant').value,
+      commission: document.getElementById('fCommission').value,
+      date: document.getElementById('fDate').value,
+      statut: document.getElementById('fStatut').value,
+      note: document.getElementById('fNote').value.trim()
+    };
+
+    if (!obj.prestataire || !obj.client) {
+      alert('Remplis au moins le prestataire et le client.');
+      return;
+    }
+
+    if (editIndex !== null) {
+      affaires[editIndex] = obj;
+    } else {
+      affaires.unshift(obj);
+    }
+
+    sauvegarderLocale();
+    fermerModal();
+    majKpis();
+    rendreListe();
+  }
+
+  function editer(idx) {
+    ouvrirModal(idx);
+  }
+
+  const statutsCycle = ['En cours', 'À relancer', 'Signé', 'Perdu'];
+
+  function changerStatut(idx) {
+    const current = affaires[idx].statut;
+    const next = statutsCycle[(statutsCycle.indexOf(current) + 1) % statutsCycle.length];
+    affaires[idx].statut = next;
+    sauvegarderLocale();
+    majKpis();
+    rendreListe();
+  }
+
+  function supprimer(idx) {
+    if (confirm('Supprimer cette affaire ?')) {
+      affaires.splice(idx, 1);
+      sauvegarderLocale();
+      majKpis();
+      rendreListe();
+    }
+  }
+
+  // Calculatrice
+  function toggleCalc() {
+    document.getElementById('calcBox').classList.toggle('open');
+  }
+
+  function calculer() {
+    const m = parseFloat(document.getElementById('calcMontant').value) || 0;
+    const p = parseFloat(document.getElementById('calcPct').value) || 0;
+    const r = m * p / 100;
+    const el = document.getElementById('calcResult');
+    el.innerHTML = `${r.toFixed(2)} €<span>${m} € × ${p}% = ta commission</span>`;
+  }
+
+  // Checklist
+  function toggleChecklist() {
+    document.getElementById('checklistBox').classList.toggle('open');
+    rendreChecklist();
+  }
+
+  function rendreChecklist() {
+    const container = document.getElementById('checkItems');
+    container.innerHTML = checklist.map((txt, i) => `
+      <div class="check-item ${checkState[i] ? 'done' : ''}" onclick="toggleCheck(${i})">
+        <div class="check-box">${checkState[i] ? '✓' : ''}</div>
+        <div class="check-text">${txt}</div>
+      </div>
+    `).join('');
+  }
+
+  function toggleCheck(i) {
+    checkState[i] = !checkState[i];
+    localStorage.setItem('checkState', JSON.stringify(checkState));
+    rendreChecklist();
+  }
+
+  function resetChecklist() {
+    checkState = new Array(checklist.length).fill(false);
+    localStorage.setItem('checkState', JSON.stringify(checkState));
+    rendreChecklist();
+  }
+
+  // Fermer overlay en cliquant dehors
+  document.getElementById('overlay').addEventListener('click', function(e) {
+    if (e.target === this) fermerModal();
+  });
+
+  // Init
+  majKpis();
+  rendreListe();
+</script>
+</body>
+</html>
